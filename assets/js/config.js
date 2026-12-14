@@ -98,14 +98,14 @@ window.WEDDING = {
   travel: [
     { title: "By Air", text: "Maharana Pratap Airport (UDR) is 25 min from the venue. Our team will receive you." },
     { title: "Stay", text: "Rooms are reserved for you at The Leela Palace, 12–16 Feb. Just tell us your arrival time." },
-    { title: "Help Desk", text: "Call Kabir on +91 98765 43210 for anything — pickups, rooms, or a missing safa." },
+    { title: "Help Desk", text: "Call Kabir on +91 99141 79771 for anything — pickups, rooms, or a missing safa." },
   ],
 
   // ---------- RSVP ----------
   rsvp: {
     deadline: "2027-01-20",
     // RSVPs open WhatsApp with a pre-filled message to this number (country code, no +)
-    whatsapp: "919876543210",
+    whatsapp: "919914179771",
     // Optional: Google Apps Script web-app URL to also log RSVPs in a Google Sheet.
     // See README → "RSVP to Google Sheets". Leave "" to disable.
     sheetEndpoint: "",
