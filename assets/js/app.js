@@ -17,7 +17,10 @@
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const hasGsap = typeof window.gsap !== "undefined";
   if (reduced || !hasGsap) document.documentElement.classList.add("reduced");
-  if (hasGsap && window.ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+  if (hasGsap && window.ScrollTrigger) {
+    gsap.registerPlugin(ScrollTrigger);
+    ScrollTrigger.config({ ignoreMobileResize: true });
+  }
 
   const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -56,6 +59,9 @@
     first: esc(first.name),
     second: esc(second.name),
     longDate: esc(longDate(wedding)),
+    weekday: esc(fmt(wedding, { weekday: "long" })),
+    dayNum: esc(fmt(wedding, { day: "numeric" })),
+    monthYear: `${esc(fmt(wedding, { month: "short" }))} ${esc(fmt(wedding, { year: "numeric" }))}`,
     city: esc(C.city),
     tagline: esc(memoriesMode ? C.memories.thankYou : C.tagline),
     namesShort: `${esc(first.name)} &amp; ${esc(second.name)}`,
@@ -149,7 +155,7 @@
 
   /* ---------------- Render: travel ---------------- */
   $("#travelGrid").innerHTML = (C.travel || [])
-    .map((t) => `<div class="tr" data-reveal><h4>${esc(t.title)}</h4><p>${esc(t.text)}</p></div>`).join("");
+    .map((t, i) => `<div class="tr" data-reveal><div class="tr__icon"><svg aria-hidden="true"><use href="#ic-${esc(t.icon || ["plane", "stay", "help"][i % 3])}"/></svg></div><h4>${esc(t.title)}</h4><p>${esc(t.text)}</p></div>`).join("");
   if (!C.travel?.length) $("#travel").remove();
 
   /* ---------------- Render: RSVP chips ---------------- */
@@ -202,8 +208,13 @@
   const petals = (() => {
     const cv = $("#petals"), ctx = cv.getContext("2d");
     const colors = ["#e85d04", "#f48c06", "#ffba08", "#d00000", "#ff6b81", "#ffd6a5"];
-    let items = [], raf = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const resize = () => { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; };
+    let items = [], raf = 0, dpr = Math.min(window.devicePixelRatio || 1, innerWidth < 760 ? 1.5 : 2);
+    let cw = 0, ch = 0;
+    // Resizing a canvas wipes it, so ignore the small height changes phones make while scrolling
+    const resize = () => {
+      if (innerWidth === cw && Math.abs(innerHeight - ch) < 120) return;
+      cw = innerWidth; ch = innerHeight; cv.width = cw * dpr; cv.height = ch * dpr;
+    };
     resize(); addEventListener("resize", resize);
     const spawn = (n, fromTop = true) => {
       for (let i = 0; i < n; i++) items.push({
@@ -231,7 +242,7 @@
       if (!raf) ctx.clearRect(0, 0, cv.width, cv.height);
     };
     // Scale petal count with screen width so phones aren't buried in petals
-    return { burst: (n = 90) => !reduced && spawn(Math.round(n * Math.min(1, innerWidth / 1200) + 20)) };
+    return { burst: (n = 90) => !reduced && spawn(Math.round(n * Math.min(1, innerWidth / 1200) + 14)) };
   })();
 
   /* ---------------- Music ---------------- */
@@ -247,49 +258,152 @@
     audio.addEventListener("pause", () => musicBtn.classList.remove("is-playing"));
   }
 
-  /* ---------------- Fit long names on small screens ---------------- */
-  // Shrinks both names together (so the pair stays balanced) until neither overflows.
-  const fitNames = () => {
-    const els = $$(".hero__name");
-    if (!els.length) return;
-    els.forEach((el) => (el.style.fontSize = ""));
-    let fs = parseFloat(getComputedStyle(els[0]).fontSize);
-    let guard = 0;
-    while (els.some((el) => el.scrollWidth > el.clientWidth + 1) && fs > 30 && guard++ < 60) {
-      fs -= 2;
-      els.forEach((el) => (el.style.fontSize = fs + "px"));
-    }
+  /* ---------------- Hero names: SVG layout + gathbandhan knot ---------------- */
+  const namesSvg = $("#namesSvg");
+  const nm1 = $(".nm--1", namesSvg), nm2 = $(".nm--2", namesSvg);
+  const ribs = $$(".knot__rib", namesSvg);
+  const tasselsG = $(".knot__tassels", namesSvg);
+  const tassel = (x, y) => `<g class="tassel-g" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
+      <circle class="tassel__bead" r="3.4" stroke="var(--gold)" stroke-width="1.2"/>
+      <path class="tassel" d="M0 3C3.5 6 5 13 3.6 19H-3.6C-5 13 -3.5 6 0 3Z"/>
+      <path class="tassel__fringe" d="M-3 19V25M0 19V26.5M3 19V25"/>
+    </g>`;
+  const layoutNames = () => {
+    if (!namesSvg) return;
+    [nm1, nm2].forEach((t) => { t.setAttribute("x", 0); t.setAttribute("y", 0); });
+    const b1 = nm1.getBBox(), b2 = nm2.getBBox();
+    if (!b1.width || !b2.width) return;
+    const w1 = b1.width, w2 = b2.width;
+    const d = Math.min(42, Math.max(w1, w2) * 0.15); // diagonal stagger, like a wedding card
+    const y1 = -32, y2 = 106;                          // baselines above / below the knot
+    nm1.setAttribute("x", (-d).toFixed(1)); nm1.setAttribute("y", y1);
+    nm2.setAttribute("x", d.toFixed(1)); nm2.setAttribute("y", y2);
+    // Knot: a figure-eight with two sash tails that run under the first name and over the second
+    const L = Math.min(-d - w1 * 0.4, -70), R = Math.max(d + w2 * 0.4, 70);
+    const a = 40, h = 24; // half-width and half-height of each loop of the knot
+    const rib =
+      `M${L.toFixed(1)} -14C${(L + 40).toFixed(1)} -12 ${-a - 5} -20 ${-a} 0C${-a} ${h} -12 ${h} 0 0C12 ${-h} ${a} ${-h} ${a} 0` +
+      `C${a + 5} 20 ${(R - 40).toFixed(1)} 12 ${R.toFixed(1)} 14M${a} 0C${a} ${h} 12 ${h} 0 0C-12 ${-h} ${-a} ${-h} ${-a} 0`;
+    ribs.forEach((p) => { p.setAttribute("d", rib); p.setAttribute("pathLength", "1"); });
+    tasselsG.innerHTML = tassel(L, -14) + tassel(R, 14);
+    // Fit: the viewBox wraps everything; width follows a target type size, capped by the frame
+    const minX = Math.min(-d - w1 / 2, L - 8), maxX = Math.max(d + w2 / 2, R + 8);
+    const minY = y1 + b1.y, maxY = Math.max(y2 + b2.y + b2.height, 44);
+    const padX = (maxX - minX) * 0.05, padY = 6;
+    const vb = [minX - padX, minY - padY, maxX - minX + padX * 2, maxY - minY + padY * 2];
+    namesSvg.setAttribute("viewBox", vb.map((v) => v.toFixed(1)).join(" "));
+    const avail = namesSvg.parentElement.clientWidth || 300;
+    const fontPx = Math.min(120, Math.max(60, innerWidth * 0.19));
+    const w = Math.min(avail, vb[2] * (fontPx / 100));
+    namesSvg.style.width = `${w}px`;
+    namesSvg.style.height = `${(w * vb[3]) / vb[2]}px`;
+    namesSvg.classList.add("is-ready");
   };
-  fitNames();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitNames);
-  let fitTimer;
-  window.addEventListener("resize", () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitNames, 150); });
+
+  /* ---------------- Toran (marigold garland) ---------------- */
+  const buildToran = () => {
+    const host = $("#toran");
+    if (!host) return;
+    const W = Math.round(host.clientWidth || innerWidth), top = 4, sag = 20;
+    const n = Math.max(4, Math.round(W / 80)), seg = W / n;
+    const mg = (x, y, r, alt) =>
+      `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle class="mg" r="${r}" fill="${alt ? "#ffb703" : "#f48c06"}" stroke="${alt ? "#fb8500" : "#e85d04"}" stroke-width="${(r * 0.6).toFixed(2)}"/><circle r="${(r * 0.36).toFixed(2)}" fill="${alt ? "#e85d04" : "#ffd166"}"/></g>`;
+    const leaf = (x, y, rot, s) =>
+      `<path d="M0 0C5 5 5.5 14 0 22C-5.5 14 -5 5 0 0ZM0 2V19" fill="#4f772d" stroke="#2f4f1f" stroke-width=".7" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot}) scale(${s})"/>`;
+    let string = `M0 ${top}`, leaves = "", flowers = "", strands = "";
+    for (let i = 0; i < n; i++) {
+      const x0 = i * seg, x1 = x0 + seg, cx = x0 + seg / 2, cy = top + 2 * sag;
+      string += `Q${cx.toFixed(1)} ${cy} ${x1.toFixed(1)} ${top}`;
+      for (let k = 1; k <= 6; k++) {
+        const t = k / 7, u = 1 - t;
+        const x = u * u * x0 + 2 * u * t * cx + t * t * x1;
+        const y = u * u * top + 2 * u * t * cy + t * t * top;
+        if (k % 2) leaves += leaf(x, y + 2, (0.5 - t) * 40, 0.75);
+        flowers += mg(x, y, 5.4, (k + i) % 2);
+      }
+      if (i > 0) {
+        const len = i % 2 ? 3 : 4;
+        let g = `<g class="strand" style="animation-delay:${(-i * 0.7).toFixed(1)}s"><line x1="${x0.toFixed(1)}" y1="${top}" x2="${x0.toFixed(1)}" y2="${top + len * 11}" stroke="#c9a24b" stroke-width="1"/>`;
+        g += leaf(x0, top + len * 11 + 4, 0, 1);
+        for (let k = 1; k <= len; k++) g += mg(x0, top + k * 11, 6, (k + i) % 2);
+        strands += g + "</g>";
+        flowers += mg(x0, top, 7.5, 1);
+      }
+    }
+    host.innerHTML = `<svg viewBox="0 0 ${W} 110" preserveAspectRatio="xMidYMin meet"><path d="${string}" fill="none" stroke="#c9a24b" stroke-width="1.2"/>${leaves}${flowers}${strands}</svg>`;
+  };
+
+  buildToran();
+  const fontsReady = document.fonts && document.fonts.load
+    ? Promise.all([document.fonts.load('100px "Great Vibes"'), document.fonts.ready]).catch(() => {})
+    : Promise.resolve();
+  fontsReady.then(layoutNames);
+  let lastW = innerWidth, rzTimer;
+  window.addEventListener("resize", () => {
+    // Phones fire resize when the address bar slides; only re-layout on a real width change
+    if (innerWidth === lastW) return;
+    lastW = innerWidth;
+    clearTimeout(rzTimer);
+    rzTimer = setTimeout(() => { layoutNames(); buildToran(); }, 150);
+  });
+
+  /* ---------------- Ornaments ---------------- */
+  $$(".section__title").forEach((t) =>
+    t.insertAdjacentHTML("afterend", '<svg class="flourish" viewBox="0 0 200 24" aria-hidden="true"><use href="#flourish"/></svg>'));
+  $(".rsvp__card").insertAdjacentHTML("beforeend",
+    ["tl", "tr", "bl", "br"].map((c) => `<svg class="corner corner--${c}" viewBox="0 0 60 60" aria-hidden="true"><use href="#corner"/></svg>`).join(""));
+
+  /* ---------------- Bottom quick-nav (phones) ---------------- */
+  const bnav = $("#bnav");
+  const navWanted = memoriesMode
+    ? [["home", "Home", "home"], ["memories", "Photos", "photos"], ["events", "Events", "events"], ["families", "Family", "story"]]
+    : [["home", "Home", "home"], ["events", "Events", "events"], ["travel", "Venue", "map"], ["rsvp", "RSVP", "rsvp"]];
+  const navItems = navWanted.filter(([id]) => document.getElementById(id));
+  if (navItems.length < 4 && document.getElementById("story")) navItems.splice(1, 0, ["story", "Story", "story"]);
+  bnav.innerHTML = navItems.slice(0, 4)
+    .map(([id, label, ic]) => `<a href="#${id}" data-target="${id}"><svg aria-hidden="true"><use href="#nv-${ic}"/></svg>${label}</a>`).join("");
 
   /* ---------------- Gate opening ---------------- */
   const gate = $("#gate");
   const unlock = () => {
     document.body.classList.remove("is-locked");
     gate.remove();
-    if (window.ScrollTrigger) ScrollTrigger.refresh();
+    bnav.classList.add("is-on");
+    if (window.ScrollTrigger) requestAnimationFrame(() => ScrollTrigger.refresh());
   };
+  const texts = [nm1, nm2];
+  const animated = hasGsap && !reduced;
+  // Hidden "ink" state, set before the doors open so nothing flashes
+  if (animated) {
+    gsap.set(texts, { strokeDasharray: 900, strokeDashoffset: 900, fillOpacity: 0, strokeWidth: 1.6 });
+    gsap.set(ribs, { strokeDasharray: 1, strokeDashoffset: 1 });
+  }
   const heroIn = () => {
-    if (!hasGsap || reduced) return;
-    gsap.from([".hero__invocation", ".hero__shloka", ".hero__eyebrow"], { y: 20, opacity: 0, duration: 1, stagger: 0.12, ease: "power3.out" });
-    gsap.from(".hero__name", { y: 60, opacity: 0, filter: "blur(10px)", duration: 1.6, stagger: 0.25, ease: "expo.out", delay: 0.2 });
-    gsap.from(".hero__amp", { scale: 0, opacity: 0, duration: 1, delay: 0.6, ease: "back.out(2)" });
-    gsap.from([".hero .divider", ".hero__date", ".hero__city", ".hero__tagline"], { y: 20, opacity: 0, duration: 1, stagger: 0.1, delay: 0.9 });
+    if (!animated) return;
+    // Only transforms, opacity and SVG strokes: cheap for phones (no blur filters)
+    gsap.from([".toran"], { yPercent: -100, duration: 1.4, ease: "elastic.out(1, .6)" });
+    gsap.from([".hero__invocation", ".hero__shloka", ".hero__eyebrow"], { y: 16, opacity: 0, duration: .9, stagger: 0.1, ease: "power2.out" });
+    gsap.from(".kalash", { y: 14, opacity: 0, duration: 1, delay: .5, ease: "power2.out" });
+    gsap.to(texts, { strokeDashoffset: 0, duration: 2.2, stagger: 0.55, ease: "power1.inOut", delay: .2 });
+    gsap.to(texts, { fillOpacity: 1, strokeWidth: 0.9, duration: 1.2, stagger: 0.55, delay: 1.5, ease: "power1.out" });
+    gsap.to(ribs, { strokeDashoffset: 0, duration: 1.6, delay: .9, ease: "power2.inOut" });
+    gsap.from(".tassel-g", { scale: 0, transformOrigin: "50% 0%", duration: .7, stagger: .15, delay: 2.2, ease: "back.out(2)" });
+    gsap.from([".hdate", ".hero__city", ".hero__tagline"], { y: 16, opacity: 0, duration: .9, stagger: 0.1, delay: 1.6, ease: "power2.out" });
     gsap.from(".hero__arch path", { strokeDasharray: 1400, strokeDashoffset: 1400, duration: 2.4, ease: "power2.inOut" });
   };
   $("#openBtn").addEventListener("click", () => {
+    if (gate.classList.contains("is-open")) return;
     gate.classList.add("is-open");
     if (audio) audio.play().catch(() => {});
-    if (!hasGsap || reduced) { unlock(); return; }
+    if (!animated) { unlock(); return; }
+    // One thing at a time: fade the text, swing the doors, then start the hero and petals
     gsap.timeline({ onComplete: unlock })
-      .to(".gate__center", { opacity: 0, scale: 0.9, duration: 0.5, ease: "power2.in" })
-      .to(".gate__door--left", { rotateY: -105, duration: 1.8, ease: "power3.inOut" }, "-=0.1")
-      .to(".gate__door--right", { rotateY: 105, duration: 1.8, ease: "power3.inOut" }, "<")
-      .add(() => { petals.burst(120); heroIn(); }, "-=1.4")
-      .to(".gate__door", { opacity: 0, duration: 0.5 }, "-=0.4");
+      .to(".gate__center", { opacity: 0, y: -10, duration: 0.4, ease: "power2.in" })
+      .to(".gate__door--left", { rotateY: -100, duration: 1.6, ease: "power2.inOut" }, "-=0.05")
+      .to(".gate__door--right", { rotateY: 100, duration: 1.6, ease: "power2.inOut" }, "<")
+      .add(heroIn, "-=0.9")
+      .add(() => petals.burst(110), "-=0.6")
+      .to(".gate__door", { opacity: 0, duration: 0.45 }, "-=0.45");
   });
 
   // Gate entrance
@@ -308,6 +422,7 @@
       if (en.isIntersecting) {
         const i = sections.indexOf(en.target);
         dotLinks.forEach((a, j) => a.classList.toggle("is-active", i === j));
+        $$("a", bnav).forEach((a) => a.classList.toggle("is-active", a.dataset.target === en.target.id));
       }
     });
   }, { threshold: 0.35 });
@@ -329,7 +444,7 @@
 
     // Floating diya lights
     const diyas = $(".diyas");
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < (innerWidth < 760 ? 8 : 16); i++) {
       const d = document.createElement("span");
       d.className = "diya";
       d.style.left = `${Math.random() * 100}%`;
