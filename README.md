@@ -33,7 +33,7 @@ Plain HTML, CSS and JavaScript. No build step, no framework, so it deploys anywh
 3. Add the couple's photos to `assets/img/` and set `bride.photo`, `groom.photo` and `memories.photos[].src`.
 4. Optional: add an mp3 to `assets/audio/` and set `music: "assets/audio/song.mp3"`.
 5. Update the `og:` tags in `index.html` (title, description, image). These control the WhatsApp link preview.
-   WhatsApp needs a **JPG/PNG** for `og:image`, not SVG, and an absolute URL, for example `https://wedding-website-ews-1.vercel.app/assets/img/og-cover.png`.
+   WhatsApp needs a **JPG/PNG** for `og:image`, not SVG, and an absolute URL, for example `https://aarav-meera.vercel.app/assets/img/cover.jpg`.
 6. Deploy (see below) and send the couple `/invite-links.html` so they can make links for each guest.
 
 ## Preview links (useful for sales demos and Instagram reels)

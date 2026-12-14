@@ -16,8 +16,6 @@
   --gold-2: #ecd28f;
   --on-primary: #fbefd5;
   --pattern: rgba(201, 162, 75, 0.18);
-  --sindoor: #b3121f;
-  --leaf: #4f772d;
 }
 [data-theme="temple"] {
   --bg: #fff8ea;
@@ -30,8 +28,6 @@
   --gold-2: #f7c65a;
   --on-primary: #fff3d6;
   --pattern: rgba(227, 155, 27, 0.18);
-  --sindoor: #c0392b;
-  --leaf: #3f7d3a;
 }
 [data-theme="blush"] {
   --bg: #fdf4f1;
@@ -44,8 +40,6 @@
   --gold-2: #e5cba4;
   --on-primary: #fff4ef;
   --pattern: rgba(185, 149, 102, 0.2);
-  --sindoor: #c2566b;
-  --leaf: #6b8f5e;
 }
 
 *,
@@ -65,13 +59,11 @@ body {
     var(--bg);
   overflow-x: hidden;
 }
-body.is-locked { overflow: hidden; }
-button, .btn, .chip span { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+body.is-locked { overflow: hidden; height: 100vh; }
 
 img { max-width: 100%; display: block; }
 a { color: inherit; }
 .hindi { font-family: "Tiro Devanagari Hindi", serif; }
-.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* ---------- Typography helpers ---------- */
 .eyebrow {
@@ -118,15 +110,9 @@ a { color: inherit; }
   background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.55) 50%, transparent 70%);
   transform: translateX(-120%); transition: transform .8s;
 }
-
+.btn--gold:hover::after { transform: translateX(120%); }
 .btn--ghost { background: transparent; color: var(--primary); }
-/* Hover lifts only on devices that really hover: on phones a tap leaves
-   :hover stuck, which made buttons jump when tapped. */
-@media (hover: hover) and (pointer: fine) {
-  .btn:hover { transform: translateY(-2px); }
-  .btn--gold:hover::after { transform: translateX(120%); }
-}
-.btn:active { transform: scale(.98); }
+.btn:hover { transform: translateY(-2px); }
 .btn:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible {
   outline: 2px solid var(--gold); outline-offset: 3px;
 }
@@ -144,7 +130,7 @@ a { color: inherit; }
   background:
     repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 2px, transparent 2px 40px),
     linear-gradient(180deg, var(--primary), var(--primary-2));
-  transform-style: preserve-3d; will-change: transform; backface-visibility: hidden;
+  transform-style: preserve-3d;
   box-shadow: inset 0 0 120px rgba(0,0,0,.45);
 }
 .gate__door--left { left: 0; transform-origin: left center; border-right: 2px solid var(--gold); }
@@ -179,7 +165,7 @@ a { color: inherit; }
   width: 150px; height: 150px; margin: 0 auto 1.4rem; position: relative;
   display: grid; place-items: center; color: var(--gold);
 }
-.seal__ring { position: absolute; inset: 0; animation: spin 40s linear infinite; will-change: transform; }
+.seal__ring { position: absolute; inset: 0; animation: spin 40s linear infinite; }
 .seal__initials {
   width: 92px; height: 92px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: radial-gradient(circle at 35% 30%, var(--gold-2), var(--gold) 60%, #8a6a24);
@@ -244,69 +230,35 @@ a { color: inherit; }
   position: absolute; width: min(130vw, 1100px); aspect-ratio: 1; color: var(--gold);
   opacity: .22; left: 50%; top: 50%; transform: translate(-50%, -50%);
 }
-.hero__mandala svg { width: 100%; height: 100%; animation: spin 120s linear infinite; will-change: transform; }
-.hero { grid-template-columns: minmax(0, 1fr); padding-top: 7rem; }
-.hero__inner { position: relative; z-index: 2; max-width: 520px; width: 100%; min-width: 0; justify-self: center; }
-.hero__frame { position: relative; padding: clamp(5.5rem, 16vw, 8rem) clamp(1rem, 5vw, 3rem) 2.6rem; margin: 0 auto; max-width: 460px; }
+.hero__mandala svg { width: 100%; height: 100%; animation: spin 120s linear infinite; }
+.hero__frame { position: relative; padding: clamp(5.5rem, 16vw, 8rem) clamp(1rem, 5vw, 3rem) 2.4rem; margin: 0 auto; max-width: 460px; }
+.hero__eyebrow { letter-spacing: .2em; font-size: .68rem; }
 .hero__arch { position: absolute; inset: 0; color: var(--gold); pointer-events: none; }
 .hero__arch svg { width: 100%; height: 100%; }
-.kalash {
-  position: absolute; left: 50%; top: 0; width: 46px; height: 50px; transform: translate(-50%, -78%);
-  color: var(--gold); overflow: visible;
-}
-.kalash__fill { fill: var(--bg); }
-.kalash__leaf { fill: color-mix(in srgb, var(--leaf) 85%, transparent); stroke: var(--leaf); }
-.hero__eyebrow { letter-spacing: .2em; font-size: .68rem; }
+.hero { grid-template-columns: minmax(0, 1fr); }
+.hero__inner { position: relative; z-index: 2; max-width: 520px; width: 100%; min-width: 0; justify-self: center; }
 .hero__invocation { color: var(--primary); font-size: 1.25rem; margin: 0; }
 .hero__shloka { font-size: .82rem; font-style: italic; color: var(--ink-soft); max-width: 340px; margin: .4rem auto 2rem; }
-
-/* Names: drawn in gold ink, then filled; a gathbandhan knot ties them together.
-   SVG text never clips script swashes (overflow is visible). */
-.hero__names { margin: .2rem 0 0; font-weight: 400; display: flex; justify-content: center; width: 100%; }
-.names { display: block; overflow: visible; width: 100%; height: auto; max-width: 100%; }
-.nm {
-  font-family: "Great Vibes", cursive; font-size: 100px; text-anchor: middle;
-  fill: url(#inkFill); stroke: var(--gold); stroke-width: .9px; paint-order: stroke;
-  stroke-linejoin: round;
+.hero__names { margin: .4rem 0 0; font-weight: 400; display: flex; flex-direction: column; align-items: center; width: 100%; }
+/* Script capitals (A, M, K, S...) swing far outside the text box. The gradient
+   fill only paints inside the padding box, so the padding must cover the
+   swashes or they get sliced off. Negative margins keep the spacing tight. */
+.hero__name {
+  display: block; max-width: 100%; white-space: nowrap;
+  font-family: "Great Vibes", cursive; font-size: clamp(3.6rem, 14vw, 7.5rem); line-height: 1.3;
+  color: var(--primary);
+  background: linear-gradient(180deg, var(--primary) 30%, var(--primary-2));
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  padding: .12em .5em .2em; margin: -.16em 0 -.22em;
 }
-.ink-a { stop-color: var(--primary); }
-.ink-b { stop-color: var(--primary-2); }
-.knot__rib { fill: none; stroke: var(--sindoor); stroke-width: 2.6px; stroke-linecap: round; stroke-linejoin: round; }
-.knot__rib--edge { stroke: var(--gold); stroke-width: 6px; }
-.tassel { fill: var(--gold); }
-.tassel__bead { fill: var(--sindoor); }
-.tassel__fringe { stroke: var(--gold); stroke-width: 1.3px; stroke-linecap: round; fill: none; }
-.names:not(.is-ready) { visibility: hidden; }
-
-/* Wedding-card style date */
-.hdate {
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .9rem;
-  margin: 1.1rem auto 0; max-width: 320px; color: var(--primary);
-}
-.hdate__side {
-  font-family: "Cinzel", serif; font-size: .72rem; letter-spacing: .22em; text-transform: uppercase;
-  padding: .45rem 0; border-top: 1px solid var(--gold); border-bottom: 1px solid var(--gold); line-height: 1.5;
-}
-.hdate__day {
-  font-family: "Cinzel", serif; font-size: 2.6rem; line-height: 1; font-weight: 600; color: var(--primary);
-  padding: 0 .2rem;
-}
-.hero__city { margin: .6rem 0 0; font-style: italic; color: var(--ink-soft); }
-.hero__tagline { margin-top: 1.4rem; font-size: 1.05rem; color: var(--ink-soft); }
 @media (max-width: 480px) {
-  .hero { padding: 6.2rem 1rem 5.5rem; }
+  .hero { padding: 5rem 1rem; }
   .hero__eyebrow { letter-spacing: .16em; font-size: .64rem; }
-  .hdate { gap: .6rem; max-width: 270px; }
-  .hdate__side { font-size: .62rem; letter-spacing: .16em; }
-  .hdate__day { font-size: 2.2rem; }
 }
-
-/* Toran: marigold and mango-leaf garland across the top of the hero */
-.toran { position: absolute; top: 0; left: 0; right: 0; height: 110px; z-index: 3; pointer-events: none; }
-.toran svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.toran .strand { transform-box: fill-box; transform-origin: 50% 0; animation: sway 4.5s ease-in-out infinite; }
-@keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
-.mg { stroke-dasharray: 1.7 1.3; }
+.hero__amp { font-family: "Cinzel", serif; color: var(--gold); font-size: clamp(1.4rem, 4vw, 2rem); margin: .2rem 0; }
+.hero__date { font-family: "Cinzel", serif; letter-spacing: .22em; font-size: clamp(.9rem, 2.4vw, 1.1rem); margin: 0; color: var(--primary); }
+.hero__city { margin: .3rem 0 0; font-style: italic; color: var(--ink-soft); }
+.hero__tagline { margin-top: 1.4rem; font-size: 1.05rem; color: var(--ink-soft); }
 
 .scroll-cue {
   position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
@@ -340,7 +292,7 @@ a { color: inherit; }
 .cd {
   width: clamp(70px, 18vw, 130px); aspect-ratio: 3/4; display: grid; place-content: center;
   border: 1px solid rgba(236, 210, 143, .5); border-radius: 60px 60px 8px 8px;
-  background: rgba(0,0,0,.16);
+  background: rgba(0,0,0,.12); backdrop-filter: blur(4px);
 }
 .cd__num { font-family: "Cinzel", serif; font-size: clamp(1.8rem, 6vw, 3.4rem); color: var(--gold-2); line-height: 1; }
 .cd__lbl { font-size: .7rem; letter-spacing: .25em; text-transform: uppercase; margin-top: .5rem; opacity: .8; }
@@ -554,95 +506,6 @@ a { color: inherit; }
   .ph { margin-bottom: .6rem; border-radius: 10px; }
   .ph figcaption { font-size: 1.2rem; padding: 1.4rem .7rem .55rem; }
   .footer__names { font-size: 2.5rem; }
-}
-
-/* =====================================================================
-   ORNAMENTS & MOBILE UI
-   ===================================================================== */
-/* Flourish under every section title */
-.flourish { display: block; width: 180px; height: 22px; margin: .9rem auto 0; color: var(--gold); }
-.countdown .flourish, .rsvp .flourish { color: var(--gold-2); }
-
-/* Scalloped edges + a gold bead line on the dark bands */
-.countdown, .rsvp { z-index: 1; }
-.countdown {
-  background:
-    radial-gradient(circle, var(--gold) 1.2px, transparent 1.7px) 0 22px / 16px 6px repeat-x,
-    radial-gradient(circle, var(--gold) 1.2px, transparent 1.7px) 0 calc(100% - 22px) / 16px 6px repeat-x,
-    radial-gradient(circle, rgba(255,255,255,.06) 1px, transparent 1.5px) 0 0 / 22px 22px,
-    linear-gradient(180deg, var(--primary), var(--primary-2));
-}
-.rsvp {
-  background:
-    radial-gradient(circle, var(--gold) 1.2px, transparent 1.7px) 0 22px / 16px 6px repeat-x,
-    radial-gradient(circle, var(--gold) 1.2px, transparent 1.7px) 0 calc(100% - 22px) / 16px 6px repeat-x,
-    radial-gradient(circle, rgba(255,255,255,.05) 1px, transparent 1.5px) 0 0 / 22px 22px,
-    linear-gradient(180deg, var(--primary), var(--primary-2));
-}
-.countdown::before, .rsvp::before,
-.countdown::after, .rsvp::after {
-  content: ""; position: absolute; left: 0; right: 0; height: 12px; pointer-events: none;
-}
-.countdown::before, .rsvp::before {
-  top: -11px; background: radial-gradient(circle at 12px 12px, var(--primary) 11.5px, transparent 12px) 0 0 / 24px 12px repeat-x;
-}
-.countdown::after, .rsvp::after {
-  bottom: -11px; background: radial-gradient(circle at 12px 0, var(--primary-2) 11.5px, transparent 12px) 0 0 / 24px 12px repeat-x;
-}
-
-/* Timeline markers: gold medallions */
-.tl::before {
-  width: 18px; height: 18px;
-  background: radial-gradient(circle, var(--gold) 0 3.5px, var(--bg) 4px);
-  box-shadow: 0 0 0 4px var(--bg), 0 0 0 5px rgba(201,162,75,.45);
-}
-.tl:nth-child(odd)::before { right: -9px; }
-.tl:nth-child(even)::before { left: -9px; }
-.tl__year {
-  display: inline-block; padding: .1rem .7rem; border: 1px solid rgba(201,162,75,.6); border-radius: 999px; font-size: .78rem;
-}
-
-/* Travel cards with icon badges */
-.tr { text-align: center; }
-.tr__icon {
-  width: 58px; height: 58px; border-radius: 50%; margin: 0 auto 1rem; display: grid; place-items: center;
-  color: var(--primary); border: 1px solid var(--gold); box-shadow: 0 0 0 5px var(--bg), 0 0 0 6px rgba(201,162,75,.35);
-}
-.tr__icon svg { width: 30px; height: 30px; }
-
-/* Card corner ornaments (RSVP) */
-.corner { position: absolute; width: 44px; height: 44px; color: var(--gold); pointer-events: none; }
-.corner--tl { top: 16px; left: 16px; }
-.corner--tr { top: 16px; right: 16px; transform: scaleX(-1); }
-.corner--bl { bottom: 16px; left: 16px; transform: scaleY(-1); }
-.corner--br { bottom: 16px; right: 16px; transform: scale(-1, -1); }
-
-/* Bottom quick-nav (phones) */
-.bnav { display: none; }
-@media (max-width: 760px) {
-  .bnav {
-    display: flex; position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 80;
-    justify-content: space-around; gap: .2rem; padding: .4rem .3rem;
-    background: var(--primary-2); border: 1px solid rgba(201,162,75,.55); border-radius: 18px;
-    box-shadow: 0 14px 30px -12px rgba(0,0,0,.55);
-    transform: translateY(150%); transition: transform .6s cubic-bezier(.2,.8,.2,1);
-  }
-  .bnav.is-on { transform: none; }
-  .bnav a {
-    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: .35rem 0;
-    color: var(--gold-2); text-decoration: none; border-radius: 12px; opacity: .7; transition: opacity .3s, background .3s;
-    font-family: "Cinzel", serif; font-size: .54rem; letter-spacing: .12em; text-transform: uppercase;
-  }
-  .bnav a.is-active { opacity: 1; background: rgba(255,255,255,.09); }
-  .bnav svg { width: 22px; height: 22px; }
-  .music { bottom: calc(86px + env(safe-area-inset-bottom)); right: 14px; width: 46px; height: 46px; }
-  .footer { padding-bottom: 8rem; }
-  .corner { width: 30px; height: 30px; top: auto; left: auto; }
-  .corner--tl { top: 14px; left: 14px; }
-  .corner--tr { top: 14px; right: 14px; }
-  .corner--bl { bottom: 14px; left: 14px; }
-  .corner--br { bottom: 14px; right: 14px; }
-  .rsvp__card { padding: 2.3rem 1.8rem; }
 }
 
 /* ---------- Memories mode: hide invite-only parts ---------- */
