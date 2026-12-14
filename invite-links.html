@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Invite Link Generator</title>
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cormorant+Garamond:wght@400;600&family=Great+Vibes&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <style>
+    body { padding: 3rem 1.25rem; }
+    .gen { max-width: 760px; margin: 0 auto; }
+    .gen .rsvp__card { box-shadow: 0 30px 60px -40px rgba(0,0,0,.5); }
+    .out { display: grid; gap: .8rem; margin-top: 1.5rem; }
+    .row { display: grid; grid-template-columns: 1fr auto auto; gap: .5rem; align-items: center; padding: .8rem 1rem; border: 1px solid rgba(201,162,75,.5); border-radius: 12px; background: var(--bg); }
+    .row b { display: block; color: var(--primary); }
+    .row small { word-break: break-all; color: var(--ink-soft); font-size: .8rem; }
+    .row .btn { padding: .55rem .9rem; font-size: .62rem; }
+    textarea { min-height: 120px; }
+    .hint { color: var(--ink-soft); font-style: italic; font-size: .95rem; margin: 0; }
+    @media (max-width: 480px) {
+      .row { grid-template-columns: 1fr 1fr; }
+      .row > div:first-child { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="gen">
+    <header class="section__head">
+      <p class="eyebrow">For the couple</p>
+      <h1 class="section__title">Invite Link Generator</h1>
+      <p class="hint">Create a personalised invitation for each guest, with their name on the doors and only the events they're invited to. Then send it on WhatsApp in one tap.</p>
+    </header>
+
+    <form class="rsvp__card" id="gen">
+      <label class="field">
+        <span>Guest names, one per line</span>
+        <textarea name="guests" placeholder="Sharma Family&#10;Rohan & Priya&#10;Nani ji"></textarea>
+      </label>
+      <fieldset class="field">
+        <legend>Invited to</legend>
+        <div class="chips" id="evChips"></div>
+      </fieldset>
+      <label class="field">
+        <span>WhatsApp message</span>
+        <textarea name="msg" rows="3"></textarea>
+      </label>
+      <div class="rsvp__actions"><button class="btn btn--gold" type="submit">Generate links</button></div>
+    </form>
+
+    <div class="out" id="out"></div>
+    <p class="footer__credit" style="text-align:center;margin-top:3rem">Designed by <a href="https://www.excellencegroupofinstitutes.com/web-services" target="_blank" rel="noopener">Excellence Web Services</a></p>
+  </div>
+
+  <script src="assets/js/config.js"></script>
+  <script>
+    (function () {
+      const C = window.WEDDING;
+      const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      document.body.dataset.theme = C.theme || "royal";
+      const first = C.order === "bride" ? C.bride : C.groom;
+      const second = C.order === "bride" ? C.groom : C.bride;
+      const base = new URL("./", location.href).href;
+
+      document.getElementById("evChips").innerHTML = C.events.map((e) =>
+        `<label class="chip"><input type="checkbox" name="ev" value="${esc(e.id)}" checked><span>${esc(e.name)}</span></label>`).join("");
+      const form = document.getElementById("gen");
+      form.msg.value = `Namaste {name} 🙏\n\nWith joy in our hearts, we invite you to celebrate the wedding of ${first.name} & ${second.name}.\n\nOpen your invitation: {link}`;
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const names = form.guests.value.split("\n").map((s) => s.trim()).filter(Boolean);
+        const evs = [...form.querySelectorAll("input[name=ev]:checked")].map((i) => i.value);
+        const all = evs.length === C.events.length;
+        document.getElementById("out").innerHTML = names.map((n) => {
+          const u = new URL(base);
+          u.searchParams.set("to", n);
+          if (!all && evs.length) u.searchParams.set("e", evs.join(","));
+          const link = u.toString();
+          const text = form.msg.value.replaceAll("{name}", n).replaceAll("{link}", link);
+          return `<div class="row">
+            <div><b>${esc(n)}</b><small>${esc(link)}</small></div>
+            <button class="btn btn--ghost" type="button" data-copy="${esc(link)}">Copy</button>
+            <a class="btn btn--gold" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">WhatsApp</a>
+          </div>`;
+        }).join("") || `<p class="hint">Add at least one guest name.</p>`;
+      });
+      document.getElementById("out").addEventListener("click", async (e) => {
+        const b = e.target.closest("[data-copy]");
+        if (!b) return;
+        try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copied!"; } catch { b.textContent = "Copy failed"; }
+        setTimeout(() => (b.textContent = "Copy"), 1500);
+      });
+    })();
+  </script>
+</body>
+</html>
